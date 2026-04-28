@@ -8,7 +8,7 @@ export const SelectTravelesList = [
   { id: 4, title: 'Friends', desc: 'A bunch of thrill-seekers', icon: '🚩', people: '5 to 10 People' },
 ];
 
-function GroupSizeUi({ onSelectedOption }: any) {
+function GroupSizeUi({ onSelectedOption }: { onSelectedOption: (option: string) => void }) {
   return (
     <div className='grid grid-cols-2 md:grid-cols-4 gap-3 mt-2'>
       {SelectTravelesList.map((item, index) => (

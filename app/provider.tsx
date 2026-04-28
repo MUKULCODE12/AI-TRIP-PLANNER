@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { useMutation } from "convex/react";
+import { useUser } from "@clerk/nextjs";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 
@@ -15,30 +16,36 @@ type UserType = {
 type UserContextType = {
   userDetail: UserType | null;
   setUserDetail: React.Dispatch<React.SetStateAction<UserType | null>>;
-  loading: boolean; // Add a loading state to the context
+  loading: boolean;
 };
 
 const UserDetailContext = createContext<UserContextType | null>(null);
 
 export const UserDetailProvider = ({ children }: { children: React.ReactNode }) => {
   const [userDetail, setUserDetail] = useState<UserType | null>(null);
-  const [loading, setLoading] = useState(true); // Track if user is being fetched
+  const [loading, setLoading] = useState(true);
 
+  const { user: clerkUser, isLoaded: isClerkLoaded } = useUser();
   const createUser = useMutation(api.user.CreateNewUser);
 
   useEffect(() => {
     const loadUser = async () => {
+      if (!isClerkLoaded) return;
+
+      if (!clerkUser) {
+        setUserDetail(null);
+        setLoading(false);
+        return;
+      }
+
       try {
         setLoading(true);
-        // This should ideally come from Clerk/Auth0 etc.
-        const authUser = {
-          name: "Test User",
-          email: "test@gmail.com",
-          imageUrl: "",
-        };
-
-        const user = await createUser(authUser);
-        setUserDetail(user); 
+        const user = await createUser({
+          name: clerkUser.fullName ?? clerkUser.firstName ?? "User",
+          email: clerkUser.primaryEmailAddress?.emailAddress ?? "",
+          imageUrl: clerkUser.imageUrl ?? "",
+        });
+        setUserDetail(user);
       } catch (err) {
         console.error("User load error:", err);
       } finally {
@@ -47,10 +54,9 @@ export const UserDetailProvider = ({ children }: { children: React.ReactNode }) 
     };
 
     loadUser();
-  }, [createUser]);
+  }, [clerkUser, isClerkLoaded, createUser]);
 
   return (
-    // Pass loading state so components know to wait
     <UserDetailContext.Provider value={{ userDetail, setUserDetail, loading }}>
       {children}
     </UserDetailContext.Provider>

@@ -1,9 +1,16 @@
 import { ClerkProvider } from '@clerk/nextjs';
 import { ConvexClientProvider } from "./ConvexClientProvider";
 import { UserDetailProvider } from "./provider";
-import Header from "./_components/Header"; // ✅ Import your Header
+import Header from "./_components/Header";
 import "./globals.css";
-import { Outfit } from "next/font/google"; // ✅ Add a clean font
+import { Outfit } from "next/font/google";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Plan Me a Trip | AI-Powered Trip Planner",
+  description: "Plan your next adventure with AI. Get personalized trip itineraries, budget estimates, and destination recommendations powered by AI.",
+  keywords: ["trip planner", "AI travel", "itinerary generator", "travel planning", "vacation planner"],
+};
 
 const outfit = Outfit({ subsets: ["latin"] });
 
@@ -15,10 +22,10 @@ export default function RootLayout({
   return (
     <ClerkProvider>
       <html lang="en">
-        <body className={outfit.className}> {/* ✅ Apply the font */}
+        <body className={outfit.className}>
           <ConvexClientProvider>
             <UserDetailProvider>
-              <Header /> {/* ✅ Header stays consistent across all pages */}
+              <Header />
               <main>{children}</main>
             </UserDetailProvider>
           </ConvexClientProvider>

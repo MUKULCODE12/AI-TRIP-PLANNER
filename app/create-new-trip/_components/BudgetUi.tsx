@@ -25,7 +25,7 @@ export const SelectBudgetOptions = [
   },
 ];
 
-function BudgetUi({ onSelectedOption }: any) {
+function BudgetUi({ onSelectedOption }: { onSelectedOption: (option: string) => void }) {
   return (
     <div className="mt-3">
       {/* Fixed grid-cols-2 typo */}

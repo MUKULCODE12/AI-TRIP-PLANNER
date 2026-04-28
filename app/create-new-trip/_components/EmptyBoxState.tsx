@@ -1,7 +1,7 @@
 import { suggestions } from "@/app/_components/Hero";
 import React from "react";
 
-function EmptyBoxState({ onSelectOption }:any) {
+function EmptyBoxState({ onSelectOption }: { onSelectOption: (option: string) => void }) {
   return (
     <div className="mt-7 px-4">
       <h2 className="font-bold text-2xl text-center">

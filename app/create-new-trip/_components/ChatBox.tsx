@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader, Send } from "lucide-react";
 import React, { useState, useEffect, useRef, Suspense, useCallback } from "react";
+import type { RefObject } from "react";
 import { useSearchParams } from "next/navigation";
 import axios from "axios";
 import EmptyBoxState from "./EmptyBoxState";
@@ -14,6 +15,7 @@ import FinalUi from "./FinalUi";
 import { useMutation } from "convex/react";
 import { useUserDetail } from "@/app/provider";
 import { api } from "@/convex/_generated/api";
+import { useTripContext } from "@/context/TripContext";
 
 const generateUUID = () => {
   return typeof crypto !== "undefined" && crypto.randomUUID
@@ -32,12 +34,19 @@ function ChatContent() {
   const [userInput, setUserInput] = useState("");
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const messagesRef = useRef<Message[]>([]);
+
+  // Keep ref in sync with state so callbacks always have latest messages
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
   
   const searchParams = useSearchParams();
   const hasTriggered = useRef(false);
 
   const SaveTripDetail = useMutation(api.tripDetail.CreateTripDetail);
   const { userDetail } = useUserDetail();
+  const { setTripData } = useTripContext();
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -45,30 +54,27 @@ function ChatContent() {
     }
   }, [messages, loading]);
 
-  // Use useCallback to prevent unnecessary re-renders and ensure 
-  // we can use functional updates for the API call
   const onSend = useCallback(async (input?: string) => {
     const text = input ?? userInput;
     if (!text?.trim()) return;
 
     setLoading(true);
     const newMsg: Message = { role: "user", content: text };
-    
-    // 1. Update UI immediately with the user message
-    setMessages(prev => [...prev, newMsg]);
+
+    // Use ref to get latest messages, avoiding stale closure
+    const updatedMessages = [...messagesRef.current, newMsg];
+
+    setMessages(updatedMessages);
     setUserInput("");
 
     try {
-      // 2. We use the PREVIOUS messages + the NEW message to 
-      // ensure the API gets the full history immediately.
       const res = await axios.post("/api/aimodel", {
-        messages: [...messages, newMsg], 
+        messages: updatedMessages,
         isFinal: false,
       });
 
       if (res.data?.error) throw new Error(res.data.error);
 
-      // 3. Append the assistant response
       setMessages((prev) => [
         ...prev,
         {
@@ -89,9 +95,8 @@ function ChatContent() {
     } finally {
       setLoading(false);
     }
-  }, [userInput, messages]); // Added messages to dependency to keep history fresh
+  }, [userInput]);
 
-  // Handle automatic trigger from Hero suggestions
   useEffect(() => {
     const prompt = searchParams.get("prompt");
     
@@ -101,8 +106,6 @@ function ChatContent() {
         onSend(prompt);
       } else if (messages.length === 0) {
         // Optional: Auto-start if they hit the page directly
-        // hasTriggered.current = true;
-        // onSend("Create New Trip");
       }
     }
   }, [searchParams, onSend, messages.length]);
@@ -115,13 +118,18 @@ function ChatContent() {
       const res = await axios.post("/api/aimodel", { messages, isFinal: true });
       if (res.data?.error) throw new Error(res.data.error);
 
+      const tripPlan = res.data.trip_plan;
+
+      // Update the itinerary panel in real time
+      setTripData({ trip_plan: tripPlan });
+
       await SaveTripDetail({
         tripId: generateUUID(),
-        tripDetail: res.data.trip_plan,
+        tripDetail: tripPlan,
         uid: userDetail._id,
       });
 
-      setMessages(prev => [...prev, { role: "assistant", content: "✨ Trip saved to your profile!" }]);
+      setMessages(prev => [...prev, { role: "assistant", content: "✨ Your trip has been generated and saved! Check the itinerary on the right panel." }]);
     } catch (error: any) {
       console.error("SAVE ERROR:", error);
     } finally {
@@ -137,7 +145,7 @@ function ChatContent() {
       case "final": return <FinalUi viewTrip={handleFinalGenerate} disable={loading} />;
       default: return null;
     }
-  };
+  }; 
 
   return (
     <div className="h-[85vh] flex flex-col">
@@ -151,7 +159,13 @@ function ChatContent() {
             </div>
           </div>
         ))}
-        {loading && <div className="flex justify-start"><div className="bg-gray-100 p-3 rounded-2xl"><Loader className="animate-spin h-5 w-5" /></div></div>}
+        {loading && (
+          <div className="flex justify-start">
+            <div className="bg-gray-100 p-3 rounded-2xl">
+              <Loader className="animate-spin h-5 w-5" />
+            </div>
+          </div>
+        )}
       </section>
 
       <footer className="p-4">
@@ -161,9 +175,19 @@ function ChatContent() {
             className="w-full h-24 border-none focus-visible:ring-0 resize-none text-base p-0"
             value={userInput}
             onChange={(e) => setUserInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSend(); } }}
+            onKeyDown={(e) => { 
+              if (e.key === "Enter" && !e.shiftKey) { 
+                e.preventDefault(); 
+                onSend(); 
+              } 
+            }}
           />
-          <Button size="icon" className="absolute bottom-4 right-4 rounded-full" onClick={() => onSend()} disabled={loading || !userInput.trim()}>
+          <Button
+            size="icon"
+            className="absolute bottom-4 right-4 rounded-full"
+            onClick={() => onSend()}
+            disabled={loading || !userInput.trim()}
+          >
             <Send className="h-4 w-4" />
           </Button>
         </div>
@@ -174,7 +198,11 @@ function ChatContent() {
 
 export default function ChatBox() {
   return (
-    <Suspense fallback={<div className="flex items-center justify-center h-full"><Loader className="animate-spin" /></div>}>
+    <Suspense fallback={
+      <div className="flex items-center justify-center h-full">
+        <Loader className="animate-spin" />
+      </div>
+    }>
       <ChatContent />
     </Suspense>
   );
