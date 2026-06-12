@@ -20,7 +20,6 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^0.563.0",
     "motion": "^12.38.0",
-<<<<<<< HEAD
     "next": "^16.2.9",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -29,12 +28,6 @@
     "tailwind-merge": "^3.4.0",
     "zod": "^4.4.3",
     "zustand": "^5.0.14"
-=======
-    "next": "15.2.4",
-    "react": "19.0.0",
-    "react-dom": "19.0.0"
-    "tailwind-merge": "^3.4.0"
->>>>>>> 1556acef1debf79381061b4d214ab95dfa052170
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
