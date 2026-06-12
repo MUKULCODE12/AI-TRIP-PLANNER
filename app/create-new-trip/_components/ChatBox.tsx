@@ -6,28 +6,24 @@ import { Loader, Send } from "lucide-react";
 import React, { useState, useEffect, useRef, Suspense, useCallback } from "react";
 import type { RefObject } from "react";
 import { useSearchParams } from "next/navigation";
-import axios from "axios";
 import EmptyBoxState from "./EmptyBoxState";
 import GroupSizeUi from "./GroupSizeUi";
 import BudgetUi from "./BudgetUi";
 import SelectDaysUi from "./SelectDaysUi";
 import FinalUi from "./FinalUi";
-import { useMutation } from "convex/react";
-import { useUserDetail } from "@/app/provider";
-import { api } from "@/convex/_generated/api";
-import { useTripContext } from "@/context/TripContext";
+import axios from "axios";
 
+import { useUserDetail } from "@/app/provider";
+
+import { Message } from "@/types/chat";
+import { sendMessage } from "@/services/ai.service";
+import { useTripStore } from "@/store/tripStore";
 const generateUUID = () => {
   return typeof crypto !== "undefined" && crypto.randomUUID
     ? crypto.randomUUID()
     : Math.random().toString(36).substring(2, 15);
 };
 
-type Message = {
-  role: "user" | "assistant";
-  content: string;
-  ui?: string;
-};
 
 function ChatContent() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -44,9 +40,10 @@ function ChatContent() {
   const searchParams = useSearchParams();
   const hasTriggered = useRef(false);
 
-  const SaveTripDetail = useMutation(api.tripDetail.CreateTripDetail);
+ 
   const { userDetail } = useUserDetail();
-  const { setTripData } = useTripContext();
+  const setTripData =
+  useTripStore((state) => state.setTripData);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -68,21 +65,23 @@ function ChatContent() {
     setUserInput("");
 
     try {
-      const res = await axios.post("/api/aimodel", {
-        messages: updatedMessages,
-        isFinal: false,
-      });
+      const res = await sendMessage(
+  updatedMessages,
+  false
+);
 
-      if (res.data?.error) throw new Error(res.data.error);
+if (res?.error) {
+  throw new Error(res.error);
+}
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: res.data.responseText,
-          ui: res.data.ui,
-        },
-      ]);
+setMessages((prev) => [
+  ...prev,
+  {
+    role: "assistant",
+    content: res.responseText,
+    ui: res.ui,
+  },
+]);
     } catch (error: any) {
       console.error("CHAT ERROR:", error);
       setMessages((prev) => [
@@ -111,31 +110,49 @@ function ChatContent() {
   }, [searchParams, onSend, messages.length]);
 
   const handleFinalGenerate = async () => {
-    if (!messages.length || !userDetail?._id) return;
-    setLoading(true);
+  if (!messages.length || !userDetail?.id) return;
 
-    try {
-      const res = await axios.post("/api/aimodel", { messages, isFinal: true });
-      if (res.data?.error) throw new Error(res.data.error);
+  setLoading(true);
 
-      const tripPlan = res.data.trip_plan;
+  try {
+    const res = await sendMessage(
+      messages,
+      true
+    );
 
-      // Update the itinerary panel in real time
-      setTripData({ trip_plan: tripPlan });
-
-      await SaveTripDetail({
-        tripId: generateUUID(),
-        tripDetail: tripPlan,
-        uid: userDetail._id,
-      });
-
-      setMessages(prev => [...prev, { role: "assistant", content: "✨ Your trip has been generated and saved! Check the itinerary on the right panel." }]);
-    } catch (error: any) {
-      console.error("SAVE ERROR:", error);
-    } finally {
-      setLoading(false);
+    if (res?.error) {
+      throw new Error(res.error);
     }
-  };
+
+    const tripPlan = res.trip_plan;
+
+    // Update itinerary panel
+    setTripData({
+      trip_plan: tripPlan,
+    });
+
+    await axios.post(
+  "http://localhost:5000/api/trips",
+  {
+    tripId: generateUUID(),
+    tripData: tripPlan,
+  }
+);
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        role: "assistant",
+        content:
+          "✨ Your trip has been generated and saved! Check the itinerary on the right panel.",
+      },
+    ]);
+  } catch (error: any) {
+    console.error("SAVE ERROR:", error);
+  } finally {
+    setLoading(false);
+  }
+};
 
   const RenderGenerativeUi = (ui?: string) => {
     switch (ui) {

@@ -1,7 +1,8 @@
 'use client'
+import { BudgetOption } from "@/types/trip";
 import React from "react";
 
-export const SelectBudgetOptions = [
+export const SelectBudgetOptions: BudgetOption[] = [
   {
     id: 1,
     title: "Cheap",

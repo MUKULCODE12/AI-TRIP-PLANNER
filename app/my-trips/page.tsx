@@ -1,9 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
 import { useUserDetail } from "@/app/provider";
+import axios from "axios";
 import {
   Calendar,
   MapPin,
@@ -123,22 +122,42 @@ function TripImage({ destination }: { destination: string }) {
 function MyTripsPage() {
   const { userDetail, loading: userLoading } = useUserDetail();
 
-  const trips = useQuery(
-    api.tripDetail.GetUserTrips,
-    userDetail?._id ? { uid: userDetail._id } : "skip"
-  );
+  const [trips, setTrips] = useState<any[]>([]);
+const [loadingTrips, setLoadingTrips] = useState(true);
 
-  const deleteTrip = useMutation(api.tripDetail.DeleteTrip);
-
-  const handleDelete = async (id: any) => {
-    if (!confirm("Are you sure you want to delete this trip?")) return;
-
+useEffect(() => {
+  const fetchTrips = async () => {
     try {
-      await deleteTrip({ id });
+      const res = await axios.get(
+        "http://localhost:5000/api/trips"
+      );
+
+      setTrips(res.data);
     } catch (err) {
-      console.error("Delete failed:", err);
+      console.error("Failed to fetch trips:", err);
+    } finally {
+      setLoadingTrips(false);
     }
   };
+
+  fetchTrips();
+}, []);
+
+const handleDelete = async (tripId: string) => {
+  if (!confirm("Are you sure you want to delete this trip?")) return;
+
+  try {
+    await axios.delete(
+      `http://localhost:5000/api/trips/${tripId}`
+    );
+
+    setTrips((prev) =>
+      prev.filter((trip) => trip.tripId !== tripId)
+    );
+  } catch (err) {
+    console.error("Delete failed:", err);
+  }
+};
 
   if (userLoading) {
     return (
@@ -159,7 +178,7 @@ function MyTripsPage() {
     );
   }
 
-  if (trips === undefined) {
+  if (loadingTrips) {
     return (
       <div className="flex items-center justify-center h-[60vh]">
         <Loader className="animate-spin h-8 w-8 text-primary" />
@@ -196,7 +215,7 @@ function MyTripsPage() {
         /* GRID */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {trips.map((trip: any) => {
-            const plan = trip.tripDetail;
+            const plan = trip.tripData;
 
             const destination =
               plan?.destination ||
@@ -230,7 +249,7 @@ function MyTripsPage() {
 
             return (
               <div
-                key={trip._id}
+                key={trip.id}
                 className="border rounded-2xl overflow-hidden bg-white shadow-sm hover:shadow-lg transition-all group"
               >
                 {/* IMAGE */}
@@ -299,7 +318,7 @@ function MyTripsPage() {
                       variant="outline"
                       size="icon"
                       className="rounded-xl text-red-500"
-                      onClick={() => handleDelete(trip._id)}
+                      onClick={() => handleDelete(trip.tripId)}
                     >
                       <Trash2 size={16} />
                     </Button>

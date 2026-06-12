@@ -4,7 +4,8 @@ import { Timeline } from "@/components/ui/timeline";
 import { Wallet, Star, MapPin, Plane } from "lucide-react";
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { useTripContext } from "@/context/TripContext";
+import { useTripStore } from "@/store/tripStore";
+import Image from "next/image";
 
 /* =====================================================
    PERFECT FINAL IMAGE SYSTEM
@@ -77,7 +78,9 @@ function EmptyItinerary() {
 }
 
 function Itinerary() {
-  const { tripData } = useTripContext();
+  const tripData = useTripStore(
+  (state) => state.tripData
+);
 
   if (!tripData?.trip_plan) {
     return <EmptyItinerary />;
@@ -96,23 +99,22 @@ function Itinerary() {
                 key={index}
                 className="flex flex-col gap-1 p-3 border rounded-xl hover:scale-105 transition-all cursor-pointer bg-white"
               >
-                <img
-                  src={getImageUrl(
-                    hotel.name ||
-                    hotel.hotel_name ||
-                    "hotel"
-                  )}
-                  alt={
-                    hotel.name ||
-                    hotel.hotel_name
-                  }
-                  onError={(e) => {
-                    e.currentTarget.src =
-                      "https://picsum.photos/600/400";
-                  }}
-                  className="rounded-xl shadow object-cover h-40 w-full mb-2 bg-gray-100"
-                  loading="lazy"
-                />
+                <Image
+  src={getImageUrl(
+    hotel.name ||
+    hotel.hotel_name ||
+    "hotel"
+  )}
+  alt={
+    hotel.name ||
+    hotel.hotel_name ||
+    "hotel"
+  }
+  width={600}
+  height={400}
+  unoptimized
+  className="rounded-xl shadow object-cover h-40 w-full mb-2 bg-gray-100"
+/>
 
                 <h2 className="font-semibold text-lg">
                   {hotel.name ||
@@ -183,23 +185,22 @@ function Itinerary() {
                   key={actIndex}
                   className="p-4 border rounded-xl flex flex-col gap-2 hover:shadow-lg transition-shadow bg-card"
                 >
-                  <img
-                    src={getImageUrl(
-                      activity.activity ||
-                      activity.name ||
-                      "travel"
-                    )}
-                    alt={
-                      activity.activity ||
-                      activity.name
-                    }
-                    onError={(e) => {
-                      e.currentTarget.src =
-                        "https://picsum.photos/600/400";
-                    }}
-                    className="rounded-xl shadow object-cover h-48 w-full mb-2 bg-gray-100"
-                    loading="lazy"
-                  />
+                  <Image
+  src={getImageUrl(
+    activity.activity ||
+    activity.name ||
+    "travel"
+  )}
+  alt={
+    activity.activity ||
+    activity.name ||
+    "travel"
+  }
+  width={600}
+  height={400}
+  unoptimized
+  className="rounded-xl shadow object-cover h-48 w-full mb-2 bg-gray-100"
+/>
 
                   <h3 className="font-bold text-lg">
                     <span className="text-secondary">

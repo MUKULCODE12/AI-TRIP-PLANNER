@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useQuery } from "convex/react";
-import { api } from "@/convex/_generated/api";
 import { useParams } from "next/navigation";
 import { Timeline } from "@/components/ui/timeline";
 import { Wallet, Star, ArrowLeft, Loader } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import axios from "axios";
+
+
 
 /* =====================================================
    DETAIL PAGE FINAL
@@ -124,9 +125,29 @@ function TripDetailPage() {
   const params = useParams();
   const tripId = params.tripId as string;
 
-  const trip = useQuery(api.tripDetail.GetTripByTripId, { tripId });
+  const [trip, setTrip] = useState<any>(null);
+  useEffect(() => {
+  const fetchTrip = async () => {
+    try {
+      const res = await axios.get(
+        `http://localhost:5000/api/trips/${tripId}`
+      );
 
-  if (trip === undefined) {
+      setTrip(res.data);
+    } catch (err) {
+      console.error("Failed to fetch trip:", err);
+      setTrip(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (tripId) {
+    fetchTrip();
+  }
+}, [tripId]);const [loading, setLoading] = useState(true);
+
+  if (loading) {
     return (
       <div className="flex items-center justify-center h-[60vh]">
         <div className="flex flex-col items-center gap-4">
@@ -154,8 +175,9 @@ function TripDetailPage() {
     );
   }
 
-  const plan = trip.tripDetail;
+  const plan = trip.tripData;
   const tripData = plan?.trip_plan ? plan : { trip_plan: plan };
+  
 
   const data = [
     {
@@ -288,8 +310,15 @@ function TripDetailPage() {
           Back to My Trips
         </Button>
       </Link>
+      
+      <>
+  
 
-      <Timeline data={data} tripData={tripData} />
+  <Timeline
+    data={data}
+    tripData={tripData}
+  />
+</>
     </div>
   );
 }

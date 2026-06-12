@@ -1,5 +1,6 @@
 import Groq from "groq-sdk";
 import { NextResponse } from "next/server";
+import { TripSchema } from "@/schemas/tripSchema";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
@@ -102,9 +103,24 @@ export async function POST(req: Request) {
     try {
       const parsed = JSON.parse(text);
 
-      if (isFinal) {
-        return NextResponse.json({ trip_plan: parsed.trip_plan || parsed });
-      }
+if (isFinal) {
+  const validated = TripSchema.safeParse(parsed);
+
+  if (!validated.success) {
+    console.error(validated.error);
+
+    return NextResponse.json(
+      {
+        error: "Invalid trip plan generated",
+      },
+      { status: 500 }
+    );
+  }
+
+  return NextResponse.json({
+    trip_plan: validated.data.trip_plan,
+  });
+}
 
       return NextResponse.json({
         responseText: parsed.responseText || text,

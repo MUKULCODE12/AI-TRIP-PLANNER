@@ -46,7 +46,7 @@ function Footer() {
           <div className="space-y-4">
             <h4 className="text-white font-semibold">Built With</h4>
             <div className="flex flex-wrap gap-2 text-xs">
-              {["Next.js", "React", "Convex", "Clerk", "Groq AI", "Tailwind CSS"].map((tech) => (
+              {["Next.js", "React", "PostgreSQL", "Prisma", "Clerk", "Groq AI", "Tailwind CSS"].map((tech) => (
                 <span
                   key={tech}
                   className="px-3 py-1.5 bg-gray-800 rounded-full text-gray-300"

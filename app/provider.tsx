@@ -1,13 +1,10 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { useMutation } from "convex/react";
 import { useUser } from "@clerk/nextjs";
-import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
 
 type UserType = {
-  _id: Id<"UserTable">;
+  id: string;
   name: string;
   email: string;
   imageUrl: string;
@@ -21,43 +18,44 @@ type UserContextType = {
 
 const UserDetailContext = createContext<UserContextType | null>(null);
 
-export const UserDetailProvider = ({ children }: { children: React.ReactNode }) => {
+export const UserDetailProvider = ({
+  children,
+}: {
+  children: React.ReactNode;
+}) => {
   const [userDetail, setUserDetail] = useState<UserType | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const { user: clerkUser, isLoaded: isClerkLoaded } = useUser();
-  const createUser = useMutation(api.user.CreateNewUser);
+  const { user: clerkUser, isLoaded } = useUser();
 
   useEffect(() => {
-    const loadUser = async () => {
-      if (!isClerkLoaded) return;
+    if (!isLoaded) return;
 
-      if (!clerkUser) {
-        setUserDetail(null);
-        setLoading(false);
-        return;
-      }
+    if (!clerkUser) {
+      setUserDetail(null);
+      setLoading(false);
+      return;
+    }
 
-      try {
-        setLoading(true);
-        const user = await createUser({
-          name: clerkUser.fullName ?? clerkUser.firstName ?? "User",
-          email: clerkUser.primaryEmailAddress?.emailAddress ?? "",
-          imageUrl: clerkUser.imageUrl ?? "",
-        });
-        setUserDetail(user);
-      } catch (err) {
-        console.error("User load error:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
+    setUserDetail({
+      id: clerkUser.id,
+      name: clerkUser.fullName || clerkUser.firstName || "User",
+      email:
+        clerkUser.primaryEmailAddress?.emailAddress || "",
+      imageUrl: clerkUser.imageUrl,
+    });
 
-    loadUser();
-  }, [clerkUser, isClerkLoaded, createUser]);
+    setLoading(false);
+  }, [clerkUser, isLoaded]);
 
   return (
-    <UserDetailContext.Provider value={{ userDetail, setUserDetail, loading }}>
+    <UserDetailContext.Provider
+      value={{
+        userDetail,
+        setUserDetail,
+        loading,
+      }}
+    >
       {children}
     </UserDetailContext.Provider>
   );
@@ -65,8 +63,12 @@ export const UserDetailProvider = ({ children }: { children: React.ReactNode }) 
 
 export const useUserDetail = () => {
   const context = useContext(UserDetailContext);
+
   if (!context) {
-    throw new Error("useUserDetail must be used inside UserDetailProvider");
+    throw new Error(
+      "useUserDetail must be used inside UserDetailProvider"
+    );
   }
+
   return context;
 };
